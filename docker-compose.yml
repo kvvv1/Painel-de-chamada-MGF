@@ -1,0 +1,30 @@
+# Produção / homologação: um container da aplicação + PostgreSQL com volume persistente.
+#   cp .env.example .env   (preencha os segredos)   &&   docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: painel
+      POSTGRES_PASSWORD: ${POSTGRES_SENHA:?defina POSTGRES_SENHA no .env}
+      POSTGRES_DB: painel
+    volumes: [dados:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U painel -d painel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    image: painel-chamada:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_SENHA}@db:5432/painel
+    ports: ["${APP_PORTA:-8090}:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  dados:

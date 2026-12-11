@@ -1,7 +1,7 @@
 import { expect, type BrowserContext, type Page } from '@playwright/test'
 
-export const CHAVE_TOTEM = 'totem-demo-0123456789'
-export const CHAVE_PAINEL = 'painel-demo-0123456789'
+export const CHAVE_TOTEM = process.env.E2E_CHAVE_TOTEM ?? 'totem-demo-0123456789'
+export const CHAVE_PAINEL = process.env.E2E_CHAVE_PAINEL ?? 'painel-demo-0123456789'
 
 /** Guarda a chave do dispositivo no aparelho, como após a configuração inicial. */
 export async function prepararDispositivo(contexto: BrowserContext, tipo: 'TOTEM' | 'PAINEL', chave: string) {

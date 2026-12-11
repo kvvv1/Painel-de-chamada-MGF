@@ -82,3 +82,19 @@ async def test_cabecalhos_de_seguranca_e_frame_ancestors(cenario):
     assert r.status_code == 200
     assert "frame-ancestors" in r.headers["content-security-policy"]
     assert r.headers["x-content-type-options"] == "nosniff"
+
+
+async def test_frame_ancestors_normaliza_self_e_dominios(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings(), "frame_ancestors", "self 'https://gestcom.exemplo.com.br' none")
+    async with cliente() as anon:
+        r = await anon.get("/health")
+    csp = r.headers["content-security-policy"]
+    assert "frame-ancestors 'self' https://gestcom.exemplo.com.br 'none';" in csp
+
+
+async def test_spa_nao_serve_arquivos_fora_do_diretorio(cenario):
+    async with cliente() as anon:
+        r = await anon.get("/%2e%2e/%2e%2e/etc/passwd")
+    assert "root:" not in r.text

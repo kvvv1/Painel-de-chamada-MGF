@@ -73,7 +73,8 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     if (!emIframe) return
     let origens: string[] = []
     const receber = async (evento: MessageEvent) => {
-      if (!origens.includes(evento.origin)) return
+      // Só vale a mensagem da janela pai (o Gestcom) e de uma origem autorizada.
+      if (evento.source !== window.parent || !origens.includes(evento.origin)) return
       const dados = evento.data as { tipo?: string; token?: string } | null
       if (!dados || dados.tipo !== 'gestcom-token' || typeof dados.token !== 'string') return
       try {

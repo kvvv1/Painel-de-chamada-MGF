@@ -32,15 +32,23 @@ for rotas in (rotas_auth, rotas_cadastros, rotas_senhas, rotas_relatorios, rotas
     app.include_router(rotas)
 
 
+def frame_ancestors() -> str:
+    """Normaliza a lista do ambiente: aceita self/none sem aspas e descarta aspas simples nos domínios."""
+    saida = []
+    for item in settings().frame_ancestors.replace(",", " ").split():
+        item = item.strip("'\"")
+        saida.append(f"'{item}'" if item in ("self", "none") else item)
+    return " ".join(saida) or "'self'"
+
+
 @app.middleware("http")
 async def cabecalhos_de_seguranca(request: Request, call_next):
     resposta = await call_next(request)
-    cfg = settings()
     resposta.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
         "font-src 'self' data:; media-src 'self' data: blob:; "
         "connect-src 'self' http://127.0.0.1:* http://localhost:*; "
-        f"frame-ancestors {cfg.frame_ancestors}; base-uri 'self'; form-action 'self'"
+        f"frame-ancestors {frame_ancestors()}; base-uri 'self'; form-action 'self'"
     )
     resposta.headers["X-Content-Type-Options"] = "nosniff"
     resposta.headers["Referrer-Policy"] = "same-origin"
@@ -61,7 +69,7 @@ if (estatico / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=estatico / "assets"), name="assets")
 
 
-@app.get("/{caminho:path}", include_in_schema=False)
+@app.api_route("/{caminho:path}", methods=["GET", "HEAD"], include_in_schema=False)
 async def spa(caminho: str):
     if caminho.startswith(("api/", "ws")):
         return JSONResponse({"detail": "Não encontrado"}, status_code=404)
