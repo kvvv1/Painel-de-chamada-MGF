@@ -1,0 +1,29 @@
+# Desenvolvimento: API com recarga automática + Postgres. O front roda com "npm run dev" (porta 5173).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: painel
+      POSTGRES_PASSWORD: painel
+      POSTGRES_DB: painel
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: [pgdev:/var/lib/postgresql/data, ./backend/tests/criar-banco-teste.sql:/docker-entrypoint-initdb.d/teste.sql:ro]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U painel"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: { context: ./backend, dockerfile: Dockerfile.dev }
+    env_file: .env.dev
+    environment:
+      DATABASE_URL: postgresql+psycopg://painel:painel@db:5432/painel
+      DIRETORIO_ESTATICO: /app/backend/static
+    user: "1000:1000"
+    volumes: [./backend:/app/backend]
+    ports: ["127.0.0.1:8090:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdev:
