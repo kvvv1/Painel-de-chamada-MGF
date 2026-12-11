@@ -89,7 +89,7 @@ O acesso direto da demonstração local usa os perfis de administrador, totem e 
 - **Evidência**: `236-central-senha-removida-fora-da-fila.png`.
 
 ## 237 — Permitir emitir sinal sonoro a critério do administrador quando a senha for chamada por um ponto de atendimento
-- **Funcionalidade**: administrador liga/desliga o sinal sonoro geral e, por ponto, na tela de Configurações/Pontos. O painel toca duas notas breves em chamadas e rechamadas e depois anuncia a senha e o guichê com a voz brasileira Cadu, gerada localmente pelo Piper.
+- **Funcionalidade**: administrador liga/desliga o sinal sonoro geral e, por ponto, na tela de Configurações/Pontos. O painel toca duas notas breves em chamadas e rechamadas e depois anuncia a senha e o guichê com a voz brasileira Faber, gerada localmente pelo Piper.
 - **Regra**: o evento `chamada` leva `som = geral ∧ ponto`; o painel exige um toque inicial para liberar o áudio do navegador.
 - **Testes**: `test_painel.py::test_tempo_real_entrega_chamada_com_sinal_sonoro_configuravel`, e2e "237".
 - **Evidência**: `237-configuracao-sinal-sonoro.png`.

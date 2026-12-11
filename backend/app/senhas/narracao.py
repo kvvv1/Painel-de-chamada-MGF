@@ -10,7 +10,7 @@ from threading import Lock
 
 DIGITOS = ("zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove")
 LETRAS = {"N": "ene", "P": "pê"}
-MODELO_VOZ = Path("/opt/painel-voz/pt_BR-cadu-medium.onnx")
+MODELO_VOZ = Path("/opt/painel-voz/pt_BR-faber-medium.onnx")
 _trava_voz = Lock()
 
 

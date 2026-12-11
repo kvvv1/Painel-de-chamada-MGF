@@ -12,7 +12,7 @@ Atualizado em 11/12/2026.
 | 03 Administração | Concluída (unidades, setores, serviços/ofertas, pontos, usuários, dispositivos, configurações, impressão de teste) |
 | 04 Totem | Concluída (falta homologação física da impressão) |
 | 05 Atendimento | Concluída (fila, filtros, chamar, rechamar, iniciar, finalizar, remover, emitir no balcão, reimprimir, concorrência) |
-| 06 Painel público | Concluída (tempo real, 3 últimas, dois toques breves e narração da senha e do guichê com a voz brasileira Cadu do Piper, reconexão, tela cheia). |
+| 06 Painel público | Concluída (tempo real, 3 últimas, dois toques breves e narração da senha e do guichê com a voz brasileira Faber do Piper, reconexão, tela cheia). |
 | 07 Relatórios | Concluída (indicadores, tabela, CSV) |
 | 08 Integração | **Parcial** — iframe, CSP, entrada por token assinado e `postMessage` testados com Gestcom simulado; **falta o Gestcom assinar/enviar o token** e validar no ambiente real |
 | 09 Homologação final | Em andamento — testes automatizados e evidências geradas; falta a sessão física (impressora, som, TV) |
