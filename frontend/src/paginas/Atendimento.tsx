@@ -170,7 +170,7 @@ export default function Atendimento() {
             />
           </Campo>
         )}
-        <Campo id="f-ponto" rotulo="Ponto de atendimento" className="w-52">
+        <Campo id="f-ponto" rotulo="Ponto de atendimento" className="w-72">
           <Escolha
             id="f-ponto"
             valor={ponto ? String(ponto.id) : ''}

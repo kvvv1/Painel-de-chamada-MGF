@@ -62,7 +62,7 @@ export function Campo({
   className?: string
 }) {
   return (
-    <div className={cn('grid gap-1.5', className)}>
+    <div className={cn('grid min-w-0 gap-1.5', className)}>
       <Label htmlFor={id}>{rotulo}</Label>
       {children}
       {dica && <p className="text-xs text-muted-foreground">{dica}</p>}
@@ -99,7 +99,7 @@ export function Escolha({
 }) {
   return (
     <Select value={valor} onValueChange={aoMudar} disabled={desabilitado}>
-      <SelectTrigger id={id} className={cn('w-full', className)} aria-label={rotuloAcessivel}>
+      <SelectTrigger id={id} className={cn('w-full min-w-0 [&>span]:min-w-0 [&>span]:truncate', className)} aria-label={rotuloAcessivel}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
