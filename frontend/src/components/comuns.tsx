@@ -87,6 +87,9 @@ export function Escolha({
   className,
   desabilitado,
   rotuloAcessivel,
+  aberto,
+  aoMudarAbertura,
+  posicaoLista,
 }: {
   id?: string
   valor: string
@@ -96,13 +99,16 @@ export function Escolha({
   className?: string
   desabilitado?: boolean
   rotuloAcessivel?: string
+  aberto?: boolean
+  aoMudarAbertura?: (aberto: boolean) => void
+  posicaoLista?: 'item-aligned' | 'popper'
 }) {
   return (
-    <Select value={valor} onValueChange={aoMudar} disabled={desabilitado}>
+    <Select value={valor} onValueChange={aoMudar} disabled={desabilitado} open={aberto} onOpenChange={aoMudarAbertura}>
       <SelectTrigger id={id} className={cn('w-full min-w-0 [&>span]:min-w-0 [&>span]:truncate', className)} aria-label={rotuloAcessivel}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent position={posicaoLista}>
         {opcoes.map((o) => (
           <SelectItem key={o.valor} value={o.valor}>
             {o.rotulo}
@@ -115,8 +121,8 @@ export function Escolha({
 
 export function Titulo({ children, acoes }: { children: ReactNode; acoes?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-lg font-semibold tracking-tight">{children}</h1>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-xl font-semibold tracking-tight">{children}</h1>
       {acoes && <div className="flex flex-wrap items-center gap-2">{acoes}</div>}
     </div>
   )

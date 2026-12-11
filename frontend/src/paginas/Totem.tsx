@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Loader2, Printer, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Printer, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Carregando } from '@/components/comuns'
@@ -128,10 +128,10 @@ function TelaTotem({ aoEsquecer }: { aoEsquecer: () => void }) {
   return (
     <div className="flex min-h-svh flex-col bg-background select-none">
       <CabecalhoTotem unidade={inicio.unidade} aoSegurar={() => setMenuAberto(true)} />
-      <main className="flex flex-1 flex-col px-6 py-6 md:px-12">
+      <main className="flex flex-1 flex-col px-4 py-7 sm:px-6 md:px-10 md:py-9">
         {etapa.nome === 'servicos' && (
           <section className="flex flex-1 flex-col" aria-labelledby="titulo-servicos">
-            <h2 id="titulo-servicos" className="mb-6 text-center text-3xl font-semibold md:text-4xl">
+            <h2 id="titulo-servicos" className="mb-6 text-center text-2xl font-semibold tracking-tight md:text-4xl">
               Toque no serviço desejado
             </h2>
             {inicio.ofertas.length === 0 ? (
@@ -143,10 +143,13 @@ function TelaTotem({ aoEsquecer }: { aoEsquecer: () => void }) {
                     key={oferta.oferta_id}
                     type="button"
                     onClick={() => setEtapa({ nome: 'nivel', oferta })}
-                    className="flex min-h-28 flex-col items-start justify-center rounded-lg border-2 border-border bg-card px-6 py-4 text-left shadow-sm transition-colors active:scale-[0.99] active:border-primary active:bg-accent"
+                    className="superficie grid min-h-24 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 text-left transition-colors hover:border-primary hover:bg-accent/35 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.99] md:min-h-28 md:px-6"
                   >
-                    <span className="text-2xl font-semibold md:text-3xl">{oferta.servico}</span>
-                    {oferta.descricao && <span className="mt-1 text-lg text-muted-foreground">{oferta.descricao}</span>}
+                    <span>
+                      <span className="block text-xl leading-tight font-semibold md:text-2xl">{oferta.servico}</span>
+                      {oferta.descricao && <span className="mt-2 block text-sm text-muted-foreground md:text-base">{oferta.descricao}</span>}
+                    </span>
+                    <ArrowRight className="size-5 text-primary" aria-hidden />
                   </button>
                 ))}
               </div>
@@ -157,7 +160,7 @@ function TelaTotem({ aoEsquecer }: { aoEsquecer: () => void }) {
         {etapa.nome === 'nivel' && (
           <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col" aria-labelledby="titulo-nivel">
             <p className="text-center text-xl text-muted-foreground">{etapa.oferta.servico}</p>
-            <h2 id="titulo-nivel" className="mb-6 text-center text-3xl font-semibold md:text-4xl">
+            <h2 id="titulo-nivel" className="mb-6 text-center text-2xl font-semibold tracking-tight md:text-4xl">
               Escolha o tipo de atendimento
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
@@ -290,18 +293,24 @@ function CabecalhoTotem({ unidade, aoSegurar }: { unidade: string; aoSegurar: ()
     const id = setInterval(() => setAgora(new Date()), 15000)
     return () => clearInterval(id)
   }, [])
-  // Menu técnico: manter pressionado o nome do SAAE por 3 segundos (não exposto ao cidadão).
+  // Menu técnico: manter pressionado o nome da unidade por 3 segundos (não exposto ao cidadão).
   const iniciar = () => {
     temporizador.current = setTimeout(aoSegurar, 3000)
   }
   const cancelar = () => clearTimeout(temporizador.current)
   return (
-    <header className="flex items-center justify-between bg-primary px-6 py-4 text-primary-foreground md:px-12">
-      <div onPointerDown={iniciar} onPointerUp={cancelar} onPointerLeave={cancelar} onContextMenu={(e) => e.preventDefault()}>
-        <p className="text-2xl font-bold">SAAE de Oliveira</p>
-        <p className="text-lg opacity-90">Atendimento · {unidade}</p>
-      </div>
-      <p className="tabular text-3xl font-semibold">
+    <header className="flex items-center justify-between gap-3 border-b bg-card px-4 py-3 text-foreground sm:px-6 md:px-10 md:py-4">
+      <p
+        className="text-base font-semibold sm:text-xl"
+        onPointerDown={iniciar}
+        onPointerUp={cancelar}
+        onPointerLeave={cancelar}
+        onPointerCancel={cancelar}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {unidade}
+      </p>
+      <p className="tabular text-xl font-semibold sm:text-3xl">
         {agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
       </p>
     </header>

@@ -1,8 +1,12 @@
 """Req. 230, 237, 238: painel público, som configurável, três últimas chamadas, tempo real."""
 
+from io import BytesIO
+import wave
+
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.senhas.narracao import texto_chamada
 from tests.conftest import cliente, emitir
 
 
@@ -51,6 +55,29 @@ async def test_atendente_consulta_painel_da_propria_unidade(cenario):
     async with cliente(cenario.tok_ana) as ana:
         assert (await ana.get("/api/painel/estado", params={"unidade_id": cenario.sede["id"]})).status_code == 200
         assert (await ana.get("/api/painel/estado", params={"unidade_id": cenario.filial["id"]})).status_code == 403
+
+
+async def test_narracao_da_senha_chamada_em_wav(cenario):
+    senha = await emitir(cenario.tok_totem, cenario.of_segunda_via, "N")
+    caminho = f"/api/painel/narracao/{senha['id']}"
+    async with cliente(cenario.tok_painel) as painel:
+        assert (await painel.get(caminho)).status_code == 404
+    async with cliente(cenario.tok_ana) as ana:
+        chamada = await ana.post("/api/atendimento/chamar-proxima", json={"ponto_id": cenario.g1["id"]})
+        assert chamada.json()["senha"]["id"] == senha["id"]
+    async with cliente(cenario.tok_totem) as totem:
+        assert (await totem.get(caminho)).status_code == 403
+    async with cliente(cenario.tok_painel) as painel:
+        resposta = await painel.get(caminho)
+
+    assert texto_chamada("N001", "Guichê 02") == "Senha ene zero zero um. Dirija-se ao guichê 2."
+    assert texto_chamada("P010", "Recepção") == "Senha pê zero um zero. Ponto de atendimento: Recepção."
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"] == "audio/wav"
+    with wave.open(BytesIO(resposta.content)) as wav:
+        assert wav.getframerate() == 22050
+        assert wav.getnframes() > wav.getframerate()
+        assert any(wav.readframes(wav.getnframes()))
 
 
 def _receber_ate(ws, tipo):

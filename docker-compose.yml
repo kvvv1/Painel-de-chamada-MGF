@@ -22,6 +22,7 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://painel:${POSTGRES_SENHA}@db:5432/painel
+      APP_PORTA: ${APP_PORTA:-8090}
     ports: ["${APP_PORTA:-8090}:8000"]
     depends_on:
       db: { condition: service_healthy }

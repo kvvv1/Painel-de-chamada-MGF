@@ -19,6 +19,7 @@ interface RespostaSessao {
 
 interface ContextoSessao {
   usuario: SessaoUsuario | null
+  acessoDireto: boolean
   carregando: boolean
   erroGestcom: string | null
   entrar: (login: string, senha: string) => Promise<void>
@@ -35,8 +36,11 @@ export const emIframe = (() => {
   }
 })()
 
+const podeTentarDemo = !emIframe && ['127.0.0.1', 'localhost'].includes(location.hostname)
+
 export function ProvedorSessao({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<SessaoUsuario | null>(null)
+  const [acessoDireto, setAcessoDireto] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [erroGestcom, setErroGestcom] = useState<string | null>(null)
 
@@ -45,27 +49,59 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     sessionStorage.setItem(CHAVE_SESSAO, resposta.token)
     definirToken(resposta.token)
     setUsuario(resposta.usuario)
+    setAcessoDireto(false)
   }, [])
 
   const sair = useCallback(() => {
     sessionStorage.removeItem(CHAVE_SESSAO)
     definirToken(null)
     setUsuario(null)
+    setAcessoDireto(false)
   }, [])
 
   useEffect(() => {
-    quandoSessaoExpirar(sair)
-    const salvo = sessionStorage.getItem(CHAVE_SESSAO)
-    if (!salvo) {
-      setCarregando(false)
-      return
+    let ativo = true
+    const entrarDemo = async () => {
+      if (!podeTentarDemo) return
+      try {
+        const resposta = await requisitar<RespostaSessao>('POST', '/api/auth/demo/usuario', { semToken: true })
+        if (!ativo || !resposta.token || !resposta.usuario) return
+        definirToken(resposta.token)
+        setUsuario(resposta.usuario)
+        setAcessoDireto(true)
+        quandoSessaoExpirar(() => {
+          sair()
+          setCarregando(true)
+          void entrarDemo().finally(() => { if (ativo) setCarregando(false) })
+        })
+      } catch {
+        // Sem acesso direto, mostra o formulário normal.
+      }
     }
-    definirToken(salvo)
-    api
-      .get<RespostaSessao>('/api/auth/eu')
-      .then((r) => setUsuario(r.usuario))
-      .catch(() => sair())
-      .finally(() => setCarregando(false))
+    const restaurar = async () => {
+      const salvo = sessionStorage.getItem(CHAVE_SESSAO)
+      if (salvo) {
+        definirToken(salvo)
+        try {
+          const resposta = await requisitar<RespostaSessao>('GET', '/api/auth/eu')
+          if (!ativo) return
+          if (resposta.usuario) {
+            setUsuario(resposta.usuario)
+            return
+          }
+        } catch {
+          if (!ativo) return
+        }
+        sair()
+      }
+      await entrarDemo()
+    }
+    quandoSessaoExpirar(sair)
+    void restaurar().finally(() => { if (ativo) setCarregando(false) })
+    return () => {
+      ativo = false
+      quandoSessaoExpirar(null)
+    }
   }, [sair])
 
   // Entrada pelo Gestcom (iframe): aguarda o token por postMessage de uma origem autorizada.
@@ -106,8 +142,8 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   )
 
   const valor = useMemo(
-    () => ({ usuario, carregando, erroGestcom, entrar, sair }),
-    [usuario, carregando, erroGestcom, entrar, sair],
+    () => ({ usuario, acessoDireto, carregando, erroGestcom, entrar, sair }),
+    [usuario, acessoDireto, carregando, erroGestcom, entrar, sair],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }
@@ -130,14 +166,16 @@ export function useDispositivo(tipo: 'TOTEM' | 'PAINEL') {
   const [estado, setEstado] = useState<EstadoDispositivo>({ fase: 'carregando' })
 
   const autenticar = useCallback(
-    async (chave: string) => {
+    async (chave: string | null) => {
       try {
-        const r = await requisitar<RespostaSessao>('POST', '/api/auth/dispositivo', { corpo: { chave }, semToken: true })
+        const r = chave === null
+          ? await requisitar<RespostaSessao>('POST', `/api/auth/demo/${tipo.toLowerCase()}`, { semToken: true })
+          : await requisitar<RespostaSessao>('POST', '/api/auth/dispositivo', { corpo: { chave }, semToken: true })
         if (!r.token || !r.dispositivo) throw new ErroApi(401, 'Chave inválida')
         if (r.dispositivo.tipo !== tipo) {
           throw new ErroApi(403, `Esta chave pertence a um dispositivo do tipo ${r.dispositivo.tipo}`)
         }
-        localStorage.setItem(chaveArmazenamento, chave)
+        if (chave !== null) localStorage.setItem(chaveArmazenamento, chave)
         definirToken(r.token)
         setEstado({ fase: 'pronto', dispositivo: r.dispositivo })
       } catch (erro) {
@@ -148,7 +186,8 @@ export function useDispositivo(tipo: 'TOTEM' | 'PAINEL') {
           return
         }
         localStorage.removeItem(chaveArmazenamento)
-        setEstado({ fase: 'sem-chave', erro: erro instanceof Error ? erro.message : 'Chave inválida' })
+        const mensagem = erro instanceof Error ? erro.message : 'Chave inválida'
+        setEstado({ fase: 'sem-chave', erro: chave === null && erro instanceof ErroApi && erro.status === 404 ? undefined : mensagem })
       }
     },
     [chaveArmazenamento, tipo],
@@ -161,14 +200,13 @@ export function useDispositivo(tipo: 'TOTEM' | 'PAINEL') {
   }, [chaveArmazenamento])
 
   useEffect(() => {
-    const chave = localStorage.getItem(chaveArmazenamento)
-    // Se o token expirar, troca a chave por um novo token automaticamente.
-    quandoSessaoExpirar(() => {
-      const atual = localStorage.getItem(chaveArmazenamento)
-      if (atual) void autenticar(atual)
-    })
-    if (chave) void autenticar(chave)
-    else setEstado({ fase: 'sem-chave' })
+    const iniciar = () => {
+      const chave = localStorage.getItem(chaveArmazenamento)
+      if (chave || podeTentarDemo) void autenticar(chave)
+      else setEstado({ fase: 'sem-chave' })
+    }
+    quandoSessaoExpirar(iniciar)
+    iniciar()
     return () => quandoSessaoExpirar(null)
   }, [autenticar, chaveArmazenamento])
 

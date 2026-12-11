@@ -5,8 +5,9 @@ import hashlib
 import hmac
 import json
 import time
+from typing import Literal
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -76,14 +77,51 @@ class ChaveIn(BaseModel):
 
 @rotas.post("/auth/dispositivo", response_model=Sessao_)
 async def entrar_dispositivo(dados: ChaveIn, session: Sessao):
+    return await _entrar_dispositivo(dados.chave, session)
+
+
+async def _entrar_dispositivo(chave: str, session: Sessao, tipo: str | None = None) -> Sessao_:
     dispositivo = (
-        await session.execute(select(Dispositivo).where(Dispositivo.chave_hash == hash_chave(dados.chave.strip())))
+        await session.execute(select(Dispositivo).where(Dispositivo.chave_hash == hash_chave(chave.strip())))
     ).scalar_one_or_none()
-    if dispositivo is None or not dispositivo.ativo:
+    if dispositivo is None or not dispositivo.ativo or (tipo and dispositivo.tipo != tipo):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Chave de dispositivo inválida")
     dispositivo.ultimo_acesso = agora()
     await session.commit()
     return Sessao_(token=token_dispositivo(dispositivo), dispositivo=_dispositivo(dispositivo))
+
+
+@rotas.post("/auth/demo/{perfil}", response_model=Sessao_)
+async def entrar_demo(perfil: Literal["usuario", "totem", "painel"], pedido: Request, session: Sessao):
+    cfg = settings()
+    endereco, _, porta = cfg.app_porta.partition(":")
+    host = pedido.headers.get("host", "")
+    origem = pedido.headers.get("origin")
+    if (
+        not cfg.demo_acesso_direto
+        or not cfg.carregar_demo
+        or endereco != "127.0.0.1"
+        or not porta.isascii()
+        or not porta.isdecimal()
+        or host not in {f"127.0.0.1:{porta}", f"localhost:{porta}"}
+        or (origem is not None and origem != f"http://{host}")
+    ):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Acesso direto indisponível")
+
+    if perfil != "usuario":
+        chave = cfg.demo_chave_totem if perfil == "totem" else cfg.demo_chave_painel
+        return await _entrar_dispositivo(chave, session, tipo=perfil.upper())
+
+    usuario = (
+        await session.execute(
+            select(Usuario).where(
+                Usuario.login == cfg.admin_login_inicial.lower(), Usuario.ativo.is_(True), Usuario.perfil == "ADMIN"
+            )
+        )
+    ).scalar_one_or_none()
+    if usuario is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Administrador da demonstração indisponível")
+    return Sessao_(token=token_usuario(usuario), usuario=_usuario(usuario))
 
 
 class TokenGestcomIn(BaseModel):

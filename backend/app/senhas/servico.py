@@ -63,6 +63,7 @@ def inicio_do_dia_local() -> datetime:
 
 def para_painel(senha: Senha) -> SenhaPainel:
     return SenhaPainel(
+        id=senha.id,
         codigo=senha.codigo,
         nivel=senha.nivel,  # type: ignore[arg-type]
         nivel_nome=NOME_NIVEL[senha.nivel],

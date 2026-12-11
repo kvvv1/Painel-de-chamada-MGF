@@ -37,8 +37,9 @@ class SenhaOut(BaseModel):
 
 
 class SenhaPainel(BaseModel):
-    """Dados exibidos no painel público (sem informações internas)."""
+    """Dados da chamada no painel autenticado, sem informações do cidadão."""
 
+    id: int
     codigo: str
     nivel: Nivel
     nivel_nome: str

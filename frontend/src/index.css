@@ -3,15 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 
-/*
- * Design system enxuto do Painel de Chamada.
- * Tema neutro e corporativo, provisório até recebermos as referências visuais do Gestcom:
- * para alinhar, basta ajustar os tokens abaixo (cores, raio, fonte).
- */
-
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', -apple-system, 'Segoe UI', Roboto, sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -51,40 +45,39 @@
 }
 
 :root {
-  --radius: 0.375rem;
+  --radius: 0.625rem;
 
-  --background: oklch(0.985 0.002 250);
-  --foreground: oklch(0.22 0.02 255);
+  --background: #f0f2f5;
+  --foreground: #111b21;
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
 
-  /* azul institucional (água) */
-  --primary: oklch(0.46 0.15 255);
+  --primary: #007b64;
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.01 250);
-  --secondary-foreground: oklch(0.28 0.03 255);
-  --muted: oklch(0.96 0.006 250);
-  --muted-foreground: oklch(0.5 0.02 255);
-  --accent: oklch(0.95 0.02 250);
-  --accent-foreground: oklch(0.28 0.05 255);
+  --secondary: #e9edef;
+  --secondary-foreground: #34434c;
+  --muted: #f7f8fa;
+  --muted-foreground: #54656f;
+  --accent: #e2f4ee;
+  --accent-foreground: #16614f;
   --destructive: oklch(0.55 0.21 27);
-  --border: oklch(0.9 0.008 250);
-  --input: oklch(0.87 0.01 250);
-  --ring: oklch(0.6 0.13 255);
+  --border: #e1e6e9;
+  --input: #c6d0d5;
+  --ring: #008069;
 
   --prioritario: oklch(0.56 0.17 45);
   --prioritario-suave: oklch(0.96 0.04 70);
-  --normal: oklch(0.46 0.15 255);
-  --normal-suave: oklch(0.95 0.03 250);
+  --normal: #1b5685;
+  --normal-suave: #e6f2fb;
   --sucesso: oklch(0.52 0.13 150);
   --sucesso-suave: oklch(0.96 0.04 150);
-  --aviso: oklch(0.6 0.15 75);
+  --aviso: #805211;
   --aviso-suave: oklch(0.97 0.05 90);
 
   /* painel público (TV): alto contraste para leitura a distância */
-  --painel: oklch(0.24 0.06 255);
+  --painel: #0b141a;
   --painel-foreground: oklch(0.99 0 0);
 }
 
@@ -96,7 +89,7 @@
     @apply font-sans antialiased;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-sm text-foreground;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -116,5 +109,31 @@
   .animar-chamada {
     animation: none;
     outline: 0.5rem solid oklch(0.85 0.15 90);
+  }
+}
+
+@layer components {
+  .menu-lateral {
+    @apply border-r bg-muted text-foreground;
+  }
+
+  .menu-grupo {
+    @apply px-3 pb-2 text-xs font-medium text-muted-foreground;
+  }
+
+  .menu-link {
+    @apply mb-1 flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  }
+
+  .menu-link[aria-current='page'] {
+    @apply bg-accent font-semibold text-accent-foreground;
+  }
+
+  .superficie {
+    @apply min-w-0 rounded-lg border bg-card;
+  }
+
+  .filtros-atendimento {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   }
 }

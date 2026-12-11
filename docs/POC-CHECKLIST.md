@@ -12,7 +12,7 @@ servem de evidência (item j). As capturas abaixo estão em [`evidencias/`](evid
 |---|---|---|
 | 229 | Cadastrar serviços por setor e unidade | **Testado** |
 | 230 | Cadastrar ponto de atendimento exibido no monitor | **Testado** |
-| 231 | Atendimento prioritário e normal | **Testado** (regra de prioridade a aprovar) |
+| 231 | Atendimento prioritário e normal | **Parcial** (dois níveis testados, regra de prioridade pendente) |
 | 232 | Senhas independentes por nível | **Testado** |
 | 233 | Operador ou munícipe escolhe serviço e prioridade | **Testado** |
 | 234 | Chamada conforme filtros | **Testado** |
@@ -22,8 +22,9 @@ servem de evidência (item j). As capturas abaixo estão em [`evidencias/`](evid
 | 238 | Três últimas senhas com serviço, nível e local | **Testado** |
 | 239 | Comprovante impresso após selecionar serviço e nível, por toque | **Implementado** — falta homologação física na Zebra |
 
-Testes automatizados: 50 de back-end (`backend/tests`), 10 do agente (`agente-impressao/tests`), 11 e2e (`frontend/e2e`), todos aprovados em 11/12/2026.
+Testes automatizados: 53 de back-end (`backend/tests`), 10 do agente (`agente-impressao/tests`), 11 e2e (`frontend/e2e`), todos aprovados em 11/12/2026.
 O e2e foi executado também contra a **imagem de produção** (com CSP) e dentro de iframe simulado do Gestcom.
+O acesso direto da demonstração local usa os perfis de administrador, totem e painel já cadastrados. A demonstração abre na central de atendimento e o cabeçalho exibe o módulo atual. Quando há senhas na fila, a tela indica quando falta escolher um guichê ou quando a senha em andamento impede outra chamada. O menu lateral dá acesso aos cadastros, relatórios, totem e painel da TV. O totem e a TV identificam a unidade em seus cabeçalhos.
 
 ---
 
@@ -46,7 +47,7 @@ O e2e foi executado também contra a **imagem de produção** (com CSP) e dentro
 ## 231 — Permitir atendimento diferenciado por prioritário e normal de acordo com a legislação
 - **Funcionalidade**: dois níveis (Normal e Prioritário) no totem, no balcão, na fila e no painel.
 - **Tela**: `/totem`, `/atendimento`, `/painel`.
-- **Regra**: **prioridade absoluta** (prioritário sempre antes do normal; mesma ordem de emissão dentro do nível). Sem proporções fixas inventadas. **Proposta a aprovar** (ver PROGRESS.md).
+- **Regra atual**: “Chamar próxima” escolhe o prioritário antes do normal dentro dos filtros, e a ordem de emissão desempata senhas do mesmo nível. A escolha manual pode chamar um normal com prioritários à espera. A fila ainda trata os beneficiários prioritários como um único nível.
 - **Aceitação**: com fila mista, "Chamar próxima" retorna o prioritário primeiro.
 - **Testes**: `test_senhas.py::test_prioritario_e_chamado_antes_do_normal`, e2e "233/234/…".
 - **Evidência**: `231-totem-nivel-de-atendimento.png`, `234-central-fila-e-filtros.png`.
@@ -70,7 +71,7 @@ O e2e foi executado também contra a **imagem de produção** (com CSP) e dentro
 - **Tela**: `/atendimento`.
 - **Regra**: transições validadas no servidor; dois guichês nunca assumem a mesma senha; um atendimento por ponto.
 - **Aceitação**: com filtro de setor financeiro só a senha do financeiro é chamada; chamadas simultâneas de 2 guichês entregam senhas diferentes.
-- **Testes**: `test_senhas.py::test_chamada_respeita_filtros`, `…dois_guiches…`, `…ciclo_de_vida…`; e2e "233/234/…".
+- **Testes**: `test_senhas.py::test_chamada_respeita_filtros`, `…dois_guiches…`, `…ciclo_de_vida…`; e2e "233/234/…" (inclui a seleção do guichê pelo atalho da fila).
 - **Evidência**: `234-central-fila-e-filtros.png`, `234-central-chamada-da-proxima.png`.
 
 ## 235 — Permitir mensurar através de relatórios o tempo em todas as etapas do atendimento
@@ -88,11 +89,11 @@ O e2e foi executado também contra a **imagem de produção** (com CSP) e dentro
 - **Evidência**: `236-central-senha-removida-fora-da-fila.png`.
 
 ## 237 — Permitir emitir sinal sonoro a critério do administrador quando a senha for chamada por um ponto de atendimento
-- **Funcionalidade**: administrador liga/desliga o sinal sonoro geral e, por ponto, na tela de Configurações/Pontos; o painel toca o sinal (Web Audio) em chamadas e rechamadas.
+- **Funcionalidade**: administrador liga/desliga o sinal sonoro geral e, por ponto, na tela de Configurações/Pontos. O painel toca duas notas breves em chamadas e rechamadas e depois anuncia a senha e o guichê com a voz brasileira Cadu, gerada localmente pelo Piper.
 - **Regra**: o evento `chamada` leva `som = geral ∧ ponto`; o painel exige um toque inicial para liberar o áudio do navegador.
 - **Testes**: `test_painel.py::test_tempo_real_entrega_chamada_com_sinal_sonoro_configuravel`, e2e "237".
 - **Evidência**: `237-configuracao-sinal-sonoro.png`.
-- **Ressalva**: a execução automatizada valida a configuração e o evento, não a saída de áudio. Conferir o som audível na TV/caixa da demonstração.
+- **Ressalva**: a execução automatizada valida a configuração, a geração do WAV e a reprodução da narração após o sinal. Conferir o toque e a narração audíveis na TV ou caixa da demonstração.
 
 ## 238 — Permitir exibir as três últimas senhas chamadas com pelo menos serviço, nível de atendimento e local
 - **Funcionalidade**: painel com a chamada atual em destaque e as 3 últimas (senha, serviço, nível, local); recuperadas do banco ao recarregar/reconectar; reconexão automática.

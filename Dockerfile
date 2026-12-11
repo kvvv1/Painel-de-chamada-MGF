@@ -8,6 +8,11 @@ RUN npm run build
 
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+# Piper gera a fala localmente com a voz brasileira Cadu.
+RUN pip install piper-tts==1.4.1
+ADD --checksum=sha256:765f0809a6ea9035d4a6d0d008dbf8876e68b2dd32029312672fa8f405bdb535 https://huggingface.co/rhasspy/piper-voices/resolve/375a0fe641dea077c2a47b4e9a056d6da521eed3/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx /opt/painel-voz/
+ADD --checksum=sha256:5fe03aa3d4901880554905b12075713cd552598c8a350455a1ec73f8b4e6be19 https://huggingface.co/rhasspy/piper-voices/resolve/375a0fe641dea077c2a47b4e9a056d6da521eed3/pt/pt_BR/cadu/medium/pt_BR-cadu-medium.onnx.json /opt/painel-voz/
+RUN chmod a+r /opt/painel-voz/*
 WORKDIR /app
 COPY backend/requirements.txt ./
 RUN pip install -r requirements.txt

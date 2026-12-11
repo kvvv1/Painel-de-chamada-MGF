@@ -52,9 +52,9 @@ export default function Admin() {
     <>
       <Titulo>Cadastros e configurações</Titulo>
       <Tabs value={aba} onValueChange={(v) => navegar(`/admin/${v}`)}>
-        <TabsList className="mb-3 flex h-auto flex-wrap justify-start">
+        <TabsList className="mb-4 flex h-auto max-w-full group-data-horizontal/tabs:h-auto flex-wrap justify-start gap-1 rounded-xl border bg-card p-1.5">
           {ABAS.map(([valor, rotulo]) => (
-            <TabsTrigger key={valor} value={valor}>{rotulo}</TabsTrigger>
+            <TabsTrigger key={valor} value={valor} className="min-h-9 flex-none px-3 data-[state=active]:bg-accent data-[state=active]:text-accent-foreground">{rotulo}</TabsTrigger>
           ))}
         </TabsList>
 

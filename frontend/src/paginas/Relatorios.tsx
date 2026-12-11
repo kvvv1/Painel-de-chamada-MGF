@@ -136,7 +136,7 @@ export default function Relatorios() {
       </Titulo>
 
       <form
-        className="mb-3 grid gap-3 rounded-lg border bg-card p-3 sm:grid-cols-3 lg:grid-cols-6"
+        className="superficie mb-4 grid gap-3 p-4 sm:grid-cols-3 lg:grid-cols-6"
         onSubmit={(e) => {
           e.preventDefault()
           void consultar(filtros)
@@ -192,7 +192,7 @@ export default function Relatorios() {
         <>
           <Painel indicadores={relatorio.indicadores} />
           <ComparativoNivel porNivel={relatorio.por_nivel} />
-          <section className="rounded-lg border bg-card" aria-labelledby="titulo-detalhe">
+          <section className="superficie" aria-labelledby="titulo-detalhe">
             <div className="flex items-center justify-between border-b px-4 py-2.5">
               <h2 id="titulo-detalhe" className="text-sm font-semibold">Tempos por senha</h2>
               <span className="text-xs text-muted-foreground">
@@ -261,17 +261,17 @@ function Painel({ indicadores: i }: { indicadores: Indicadores }) {
     ['Tempo médio total', i.tempo_medio_total],
   ]
   return (
-    <div className="mb-3 grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-5 lg:grid-cols-10">
+    <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 min-[1280px]:grid-cols-5">
       {contagens.map(([rotulo, valor]) => (
-        <div key={rotulo} className="bg-card p-3">
+        <div key={rotulo} className="superficie px-3 py-3">
           <p className="text-xs text-muted-foreground">{rotulo}</p>
-          <p className="tabular text-xl font-semibold">{valor}</p>
+          <p className="tabular mt-1.5 text-xl font-semibold tracking-tight">{valor}</p>
         </div>
       ))}
       {tempos.map(([rotulo, valor]) => (
-        <div key={rotulo} className="bg-card p-3">
+        <div key={rotulo} className="superficie px-3 py-3">
           <p className="text-xs text-muted-foreground">{rotulo}</p>
-          <p className="tabular text-xl font-semibold">{duracao(valor)}</p>
+          <p className="tabular mt-1.5 text-xl font-semibold tracking-tight">{duracao(valor)}</p>
         </div>
       ))}
     </div>

@@ -1,6 +1,8 @@
 import base64
+import logging
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -19,9 +21,11 @@ from app.senhas.esquemas import (
     RemoverIn,
     SenhaOut,
 )
+from app.senhas.narracao import NarracaoIndisponivel, gerar_narracao
 from app.tempo import hoje_local, local
 
 rotas = APIRouter(prefix="/api", tags=["senhas"])
+logger = logging.getLogger(__name__)
 
 
 def _unidade_do_contexto(ctx, unidade_id: int | None) -> int:
@@ -242,3 +246,23 @@ async def estado_painel(ctx: Ctx, session: Sessao, unidade_id: int | None = None
         ultimas=[svc.para_painel(s) for s in ultimas],
         som_habilitado=cfg.som_habilitado,
     )
+
+
+@rotas.get("/painel/narracao/{senha_id}", response_class=Response)
+async def narracao_painel(senha_id: int, ctx: Ctx, session: Sessao):
+    if ctx.dispositivo is None or ctx.dispositivo.tipo != "PAINEL":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Narração disponível apenas para o painel")
+
+    senha = await svc.carregar(session, senha_id)
+    ctx.exigir_unidade(senha.unidade_id)
+    if senha.ultima_chamada_em is None or senha.ponto is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "A senha ainda não foi chamada")
+
+    codigo, local = senha.codigo, senha.ponto.nome
+    await session.commit()
+    try:
+        wav = await run_in_threadpool(gerar_narracao, codigo, local)
+    except NarracaoIndisponivel as erro:
+        logger.exception("Narração indisponível")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Narração indisponível") from erro
+    return Response(wav, media_type="audio/wav", headers={"Cache-Control": "private, no-store"})

@@ -1,11 +1,11 @@
 import { Maximize, Volume2, VolumeX, WifiOff } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Carregando } from '@/components/comuns'
 import { ConfigurarDispositivo } from '@/components/ConfigurarDispositivo'
 import { api } from '@/lib/api'
 import { useDispositivo } from '@/lib/sessao'
-import { audioLiberado, liberarAudio, tocarChamada } from '@/lib/som'
+import { anunciarChamada, audioLiberado, liberarAudio } from '@/lib/som'
 import { useTempoReal } from '@/lib/tempo-real'
 import type { EstadoPainel, SenhaPainel } from '@/lib/tipos'
 import { cn } from '@/lib/utils'
@@ -21,6 +21,7 @@ function TelaPainel() {
   const [estado, setEstado] = useState<EstadoPainel | null>(null)
   const [destaque, setDestaque] = useState(0)
   const [somAtivo, setSomAtivo] = useState(audioLiberado())
+  const anuncios = useRef<AbortController | null>(null)
 
   const atualizar = useCallback(async () => {
     try {
@@ -35,12 +36,16 @@ function TelaPainel() {
     if (evento.tipo === 'chamada') {
       void atualizar()
       setDestaque((n) => n + 1)
-      if (evento.som) tocarChamada()
+      if (evento.som && anuncios.current) {
+        anunciarChamada(evento.senha.id, anuncios.current.signal)
+      }
     }
   })
 
   // Segurança adicional: atualização periódica e tela sempre ligada.
   useEffect(() => {
+    const controleAnuncios = new AbortController()
+    anuncios.current = controleAnuncios
     void atualizar()
     const id = setInterval(atualizar, 60000)
     let trava: WakeLockSentinel | null = null
@@ -49,6 +54,7 @@ function TelaPainel() {
     const aoVoltar = () => document.visibilityState === 'visible' && void manterLigada()
     document.addEventListener('visibilitychange', aoVoltar)
     return () => {
+      controleAnuncios.abort()
       clearInterval(id)
       document.removeEventListener('visibilitychange', aoVoltar)
       void trava?.release()
@@ -63,12 +69,9 @@ function TelaPainel() {
   if (!estado) return <Carregando texto="Carregando chamadas…" className="min-h-svh justify-center" />
 
   return (
-    <div className="flex h-svh flex-col overflow-hidden bg-painel text-painel-foreground">
-      <header className="flex items-center justify-between px-[3vw] py-[1.5vh]">
-        <div>
-          <p className="text-[clamp(1.2rem,2.2vw,2.5rem)] font-bold">SAAE de Oliveira</p>
-          <p className="text-[clamp(0.9rem,1.4vw,1.6rem)] opacity-80">{estado.unidade}</p>
-        </div>
+    <div className="flex min-h-svh flex-col bg-painel lg:h-svh lg:overflow-hidden text-painel-foreground">
+      <header className="flex items-center justify-between gap-3 px-[3vw] py-[2.5vh]">
+        <p className="text-[clamp(1.1rem,2vw,2.4rem)] font-semibold tracking-tight">{estado.unidade}</p>
         <Relogio />
       </header>
 
@@ -80,7 +83,7 @@ function TelaPainel() {
           </h2>
           <ol className="flex flex-1 flex-col gap-[1.5vh]">
             {estado.ultimas.map((s, i) => (
-              <li key={`${s.codigo}-${s.chamada_em}-${i}`} className="flex flex-1 items-center gap-[2vw] rounded-md bg-white/10 px-[2vw] py-[1.5vh]">
+              <li key={`${s.codigo}-${s.chamada_em}-${i}`} className="flex flex-1 items-center gap-[2vw] rounded-xl border border-white/12 bg-[#202c33] px-[2vw] py-[1.5vh]">
                 <span className="tabular text-[clamp(2rem,4.5vw,5.5rem)] leading-none font-bold">{s.codigo}</span>
                 <div className="min-w-0 text-[clamp(0.9rem,1.5vw,1.8rem)] leading-tight">
                   <p className="truncate font-semibold">{s.local}</p>
@@ -96,7 +99,7 @@ function TelaPainel() {
         </section>
       </main>
 
-      <footer className="flex items-center justify-between gap-4 px-[3vw] pb-[1.5vh] text-sm opacity-80">
+      <footer className="flex flex-wrap items-center justify-between gap-3 px-[3vw] pb-[1.5vh] text-sm opacity-80">
         <span className="flex items-center gap-2">
           {conexao === 'conectado' ? (
             <>Atualização automática ativa</>
@@ -126,9 +129,9 @@ function TelaPainel() {
         <button
           type="button"
           onClick={() => void ativarSom()}
-          className="fixed inset-0 z-10 flex items-center justify-center bg-black/60 text-3xl font-semibold"
+          className="fixed inset-0 z-10 flex items-center justify-center bg-black/60 text-xl sm:text-3xl font-semibold"
         >
-          <span className="flex items-center gap-3 rounded-lg bg-white px-8 py-6 text-painel">
+          <span className="flex items-center gap-3 mx-4 rounded-xl bg-card px-5 py-5 text-painel sm:px-8 sm:py-6">
             <Volume2 className="size-10" aria-hidden /> Toque para ativar o som e iniciar o painel
           </span>
         </button>
@@ -140,7 +143,7 @@ function TelaPainel() {
 function ChamadaAtual({ senha, chave }: { senha: SenhaPainel | null; chave: number }) {
   if (!senha) {
     return (
-      <section className="flex items-center justify-center rounded-lg bg-white/5 text-[clamp(1.5rem,3vw,3rem)] opacity-70">
+      <section className="flex min-h-[38vh] items-center justify-center rounded-2xl border border-white/12 bg-white/5 p-6 text-center text-[clamp(1.5rem,3vw,3rem)] text-slate-300">
         Aguardando a primeira chamada
       </section>
     )
@@ -151,7 +154,7 @@ function ChamadaAtual({ senha, chave }: { senha: SenhaPainel | null; chave: numb
       aria-live="assertive"
       aria-atomic="true"
       className={cn(
-        'flex flex-col items-center justify-center rounded-lg bg-white px-[2vw] py-[3vh] text-center text-painel',
+        'flex flex-col items-center justify-center rounded-2xl bg-accent px-[2vw] py-[3vh] text-center text-painel',
         chave > 0 && 'animar-chamada',
       )}
     >

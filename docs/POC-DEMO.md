@@ -22,7 +22,7 @@
 | **234** | Chamada com filtros | `/atendimento` | Guichê 03 filtra setor Financeiro e chama; Guichê 01 filtra "Prioritário" e chama; chamar duas ao mesmo tempo | Cada guichê recebe só a senha do seu filtro; nunca a mesma senha |
 | **235** | Relatórios de tempo | `/relatorios` | Iniciar e finalizar atendimentos; abrir o relatório do dia; conferir fórmulas e exportar CSV | Espera, chamada→início, atendimento e total por senha e médias; senhas incompletas sem média indevida |
 | **236** | Remover senha da fila | `/atendimento` | Remover uma senha aguardando (motivo) e marcar outra "não compareceu" | Sai da fila; continua no relatório como Removida, com motivo |
-| **237** | Sinal sonoro a critério do administrador | `/admin/configuracoes`, `/painel` | Chamar com som ligado (soa); desligar em Configurações, salvar e chamar de novo; desligar só no ponto | Soa só quando permitido; painel informa "Sinal sonoro desativado" |
+| **237** | Sinal sonoro a critério do administrador | `/admin/configuracoes`, `/painel` | Chamar com som ligado (toque seguido de narração da senha e do guichê); desligar em Configurações, salvar e chamar de novo; desligar só no ponto | Toque e narração só quando permitidos; painel informa "Sinal sonoro desativado" |
 | **238** | Três últimas chamadas | `/painel` | Fazer 4+ chamadas; recarregar o painel; desligar e religar a rede | Atual em destaque + 3 últimas com serviço, nível e local; histórico recuperado |
 | **239** | Comprovante impresso por toque | `/totem` + Zebra | Tocar serviço → nível; aguardar impressão; desconectar o cabo, emitir e usar "Tentar novamente" | Comprovante impresso (SAAE, senha, nível, serviço, unidade, data, hora, orientação); reimpressão sem nova senha |
 

@@ -5,7 +5,7 @@ import { Carregando } from '@/components/comuns'
 import { LayoutInterno } from '@/components/LayoutInterno'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { ProvedorSessao, useSessao } from '@/lib/sessao'
+import { ProvedorSessao } from '@/lib/sessao'
 import { ExigirUsuario } from '@/paginas/Login'
 
 const Totem = lazy(() => import('@/paginas/Totem'))
@@ -13,11 +13,6 @@ const Painel = lazy(() => import('@/paginas/Painel'))
 const Atendimento = lazy(() => import('@/paginas/Atendimento'))
 const Admin = lazy(() => import('@/paginas/admin/Admin'))
 const Relatorios = lazy(() => import('@/paginas/Relatorios'))
-
-function Inicio() {
-  const { usuario } = useSessao()
-  return <Navigate to={usuario?.perfil === 'ADMIN' ? '/admin' : '/atendimento'} replace />
-}
 
 export default function App() {
   return (
@@ -38,7 +33,7 @@ export default function App() {
                 </ProvedorSessao>
               }
             >
-              <Route path="/" element={<Inicio />} />
+              <Route path="/" element={<Navigate to="/atendimento" replace />} />
               <Route path="/atendimento" element={<Atendimento />} />
               <Route path="/admin" element={<ExigirUsuario perfil="ADMIN"><Admin /></ExigirUsuario>} />
               <Route path="/admin/:aba" element={<ExigirUsuario perfil="ADMIN"><Admin /></ExigirUsuario>} />

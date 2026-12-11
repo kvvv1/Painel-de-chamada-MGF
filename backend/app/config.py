@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     admin_senha_inicial: str = ""
     # Carrega dados de demonstração (unidade Sede, setores, serviços, guichês) na primeira inicialização.
     carregar_demo: bool = False
+    demo_acesso_direto: bool = False
+    app_porta: str = "8090"
     demo_chave_totem: str = ""
     demo_chave_painel: str = ""
     diretorio_estatico: str = "/app/static"

@@ -29,6 +29,7 @@ export interface Senha {
 }
 
 export interface SenhaPainel {
+  id: number
   codigo: string
   nivel: Nivel
   nivel_nome: string

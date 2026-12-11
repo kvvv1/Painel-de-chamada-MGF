@@ -189,7 +189,7 @@ export function Configuracoes() {
         </div>
         <p className="text-xs text-muted-foreground sm:col-span-2">
           A impressão de teste é enviada pelo computador em que esta tela está aberta. Para testar a impressora do totem, use o
-          menu técnico no próprio totem (mantenha pressionado o nome do SAAE por 3 segundos).
+          menu técnico no próprio totem (mantenha pressionado o nome da unidade por 3 segundos).
         </p>
       </Secao>
 

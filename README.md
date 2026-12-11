@@ -10,18 +10,18 @@ Cinco módulos em uma única aplicação (um front-end, um back-end, um banco):
 | `/admin` | Administrador | Unidades, setores, serviços, pontos de atendimento, usuários, totens/painéis e configurações |
 | `/atendimento` | Atendente | Fila em tempo real, filtros, chamar, rechamar, iniciar, finalizar, remover, emitir senha no balcão |
 | `/totem` | Cidadão (toque) | Escolhe o serviço e o nível; recebe a senha e o comprovante impresso |
-| `/painel` | TV da recepção | Chamada atual, três últimas, sinal sonoro |
+| `/painel` | TV da recepção | Chamada atual, três últimas, sinal sonoro e narração |
 | `/relatorios` | Administrador | Indicadores e tempos por etapa, exportação CSV |
 
 Estado do projeto e conformidade: [docs/PROGRESS.md](docs/PROGRESS.md) · [docs/POC-CHECKLIST.md](docs/POC-CHECKLIST.md).
 
 ## Executar em desenvolvimento
 
-Pré-requisitos: Docker e Node 20+.
+Pré-requisitos: Docker com Compose e Node.js 20.19+ ou 22.12+.
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d          # Postgres (5440) + API com recarga (8090) + dados de demonstração
-cd frontend && npm install && npm run dev                # http://127.0.0.1:5173 (proxy para a API)
+cd frontend && npm ci && npm run dev                     # http://127.0.0.1:5173 (proxy para a API)
 ```
 
 Dados de demonstração (somente desenvolvimento, em `.env.dev`):
@@ -36,7 +36,7 @@ Dados de demonstração (somente desenvolvimento, em `.env.dev`):
 ## Testes
 
 ```bash
-docker compose -f docker-compose.dev.yml run --rm --no-deps api pytest -q      # 50 testes de back-end (Postgres real)
+docker compose -f docker-compose.dev.yml run --rm --no-deps api pytest -q      # 53 testes de back-end (Postgres real)
 python3 -m unittest discover -s agente-impressao/tests                         # 10 testes do agente de impressão
 cd frontend && npm run e2e                                                     # 7 testes de ponta a ponta (Playwright)
 ```
@@ -61,6 +61,9 @@ Coloque um proxy HTTPS na frente (necessário para áudio, tela cheia e `postMes
 
 O comprovante é gerado pelo servidor (CPCL ou ESC/POS) e entregue por um **agente local** instalado no computador
 do totem. A impressão física **ainda não foi homologada**: ver [docs/PRINTER.md](docs/PRINTER.md).
+
+Para validar as telas e o som, siga o [roteiro da POC](docs/POC-DEMO.md).
+No painel da TV, habilite o áudio com um toque. O sinal breve vem antes da fala.
 
 ## Estrutura
 

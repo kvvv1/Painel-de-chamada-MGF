@@ -125,6 +125,20 @@ test('233/234/236/237/238 — atendente chama com filtros, painel atualiza em te
   const ctxPainel = await browser.newContext({ viewport: { width: 1920, height: 1080 } })
   await prepararDispositivo(ctxPainel, 'PAINEL', CHAVE_PAINEL)
   const painel = await ctxPainel.newPage()
+  await painel.addInitScript(() => {
+    let notasEncerradas = 0
+    const iniciarNota = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...argumentos) {
+      this.addEventListener('ended', () => { notasEncerradas += 1 }, { once: true })
+      iniciarNota.apply(this, argumentos)
+    }
+    const iniciarFala = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...argumentos) {
+      document.body.dataset.notasAoNarrar = String(notasEncerradas)
+      document.body.dataset.duracaoNarracao = String(this.buffer?.duration ?? 0)
+      iniciarFala.apply(this, argumentos)
+    }
+  })
   await painel.goto('/painel')
   await painel.getByRole('button', { name: /Toque para ativar o som/ }).click()
   await expect(painel.getByText('Som ativo')).toBeVisible()
@@ -147,10 +161,14 @@ test('233/234/236/237/238 — atendente chama com filtros, painel atualiza em te
   }
   const [, prioritaria, financeira] = emitidas
 
-  // tempo real na central: a fila já mostra as senhas sem recarregar
-  await atendente.getByRole('combobox', { name: 'Ponto de atendimento' }).click()
-  await atendente.getByRole('option', { name: /Guichê 01/ }).click()
+  // A fila recebe senhas sem recarregar e oferece o seletor quando falta um guichê.
   await expect(atendente.getByRole('cell', { name: prioritaria, exact: true })).toBeVisible()
+  const chamarNaFila = atendente.getByRole('row').filter({ hasText: prioritaria }).getByRole('button', { name: 'Chamar', exact: true })
+  await expect(chamarNaFila).toBeDisabled()
+  await atendente.getByRole('button', { name: 'Selecionar guichê' }).click()
+  await atendente.getByRole('option', { name: /Guichê 01/ }).click()
+  await expect(atendente.getByRole('combobox', { name: 'Ponto de atendimento' })).toHaveText(/Guichê 01/)
+  await expect(chamarNaFila).toBeEnabled()
 
   // filtro por setor financeiro: só a senha do parcelamento
   await atendente.getByRole('combobox', { name: 'Setor' }).click()
@@ -162,6 +180,8 @@ test('233/234/236/237/238 — atendente chama com filtros, painel atualiza em te
   await expect(atendente.getByTestId('senha-no-ponto')).toHaveText(financeira)
   await expect(painel.getByTestId('senha-atual')).toHaveText(financeira)
   await expect(painel.getByText('Guichê 01').first()).toBeVisible()
+  await expect(painel.locator('body')).toHaveAttribute('data-notas-ao-narrar', '2')
+  await expect(painel.locator('body')).toHaveAttribute('data-duracao-narracao', /^[1-9]/)
 
   await atendente.getByRole('button', { name: 'Iniciar atendimento' }).click()
   await atendente.getByRole('button', { name: 'Finalizar atendimento' }).click()
@@ -267,4 +287,5 @@ test('permissões — atendente não acessa cadastros nem relatórios', async ({
   await page.goto('/relatorios')
   await expect(page).toHaveURL(/\/atendimento$/)
   await expect(page.getByRole('link', { name: 'Cadastros' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
 })

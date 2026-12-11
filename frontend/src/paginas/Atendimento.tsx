@@ -1,4 +1,4 @@
-import { BellRing, Megaphone, Play, Plus, Printer, Square, Trash2, UserX, WifiOff } from 'lucide-react'
+import { BellRing, Headset, Megaphone, Play, Plus, Printer, Square, Trash2, UserX, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -60,6 +60,7 @@ export default function Atendimento() {
   const [fila, setFila] = useState<Fila | null>(null)
   const [atual, setAtual] = useState<Senha | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [selecaoGuicheAberta, setSelecaoGuicheAberta] = useState(false)
   const [, setRelogio] = useState(0)
 
   const alterar = (parcial: Partial<Preferencias>) =>
@@ -157,99 +158,143 @@ export default function Atendimento() {
   )
   const maiorEspera = fila?.senhas.length ? Math.max(...fila.senhas.map((s) => minutosDesde(s.emitida_em))) : 0
 
+  const unidadeAtual = unidades.find((unidade) => unidade.id === unidadeId)
+  let impedimentoChamada: string | null = null
+  if (!ponto) {
+    impedimentoChamada = 'Selecione um guichê para chamar senhas.'
+  } else if (atual?.status === 'EM_ATENDIMENTO') {
+    impedimentoChamada = `Finalize o atendimento da senha ${atual.codigo} para chamar outra.`
+  } else if (atual) {
+    impedimentoChamada = `Atenda a senha ${atual.codigo} ou marque “Não compareceu” para chamar outra.`
+  }
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
-        {unidades.length > 1 && (
-          <Campo id="f-unidade" rotulo="Unidade" className="w-44">
-            <Escolha
-              id="f-unidade"
-              valor={String(unidadeId)}
-              aoMudar={(v) => alterar({ unidadeId: Number(v), pontoId: null, setor: TODOS, servico: TODOS })}
-              opcoes={unidades.map((u) => ({ valor: String(u.id), rotulo: u.nome }))}
-            />
-          </Campo>
-        )}
-        <Campo id="f-ponto" rotulo="Ponto de atendimento" className="w-72">
-          <Escolha
-            id="f-ponto"
-            valor={ponto ? String(ponto.id) : ''}
-            placeholder="Selecione seu guichê"
-            aoMudar={(v) => alterar({ pontoId: Number(v) })}
-            opcoes={pontos.map((p) => ({ valor: String(p.id), rotulo: `${p.nome} · ${p.setor_nome}` }))}
-          />
-        </Campo>
-        <Campo id="f-setor" rotulo="Setor" className="w-48">
-          <Escolha
-            id="f-setor"
-            valor={prefs.setor}
-            aoMudar={(v) => alterar({ setor: v, servico: TODOS })}
-            opcoes={[{ valor: TODOS, rotulo: 'Todos os setores' }, ...setores.map((s) => ({ valor: String(s.id), rotulo: s.nome }))]}
-          />
-        </Campo>
-        <Campo id="f-servico" rotulo="Serviço" className="w-56">
-          <Escolha
-            id="f-servico"
-            valor={prefs.servico}
-            aoMudar={(v) => alterar({ servico: v })}
-            opcoes={[{ valor: TODOS, rotulo: 'Todos os serviços' }, ...servicosDoSetor.map((s) => ({ valor: String(s.id), rotulo: s.nome }))]}
-          />
-        </Campo>
-        <Campo id="f-nivel" rotulo="Nível" className="w-40">
-          <Escolha
-            id="f-nivel"
-            valor={prefs.nivel}
-            aoMudar={(v) => alterar({ nivel: v })}
-            opcoes={[
-              { valor: TODOS, rotulo: 'Todos' },
-              { valor: 'P', rotulo: 'Prioritário' },
-              { valor: 'N', rotulo: 'Normal' },
-            ]}
-          />
-        </Campo>
-        <div className="ml-auto flex items-center gap-3">
-          {conexao !== 'conectado' && (
-            <span className="flex items-center gap-1 text-xs text-aviso" role="status">
-              <WifiOff className="size-3.5" aria-hidden /> Reconectando…
-            </span>
-          )}
-          {unidadeId && <EmitirSenha unidadeId={unidadeId} />}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">Central de atendimento</h1>
+          {unidadeAtual && <p className="mt-1 text-xs text-muted-foreground">{unidadeAtual.nome}</p>}
         </div>
+        {unidadeId && <EmitirSenha unidadeId={unidadeId} />}
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(320px,400px)_1fr]">
-        <section className="rounded-lg border bg-card" aria-labelledby="titulo-atual">
-          <div className="flex items-center justify-between border-b px-4 py-2.5">
-            <h2 id="titulo-atual" className="text-sm font-semibold">
-              {ponto ? ponto.nome : 'Senha em atendimento'}
+      <section className="superficie p-4" aria-label="Filtros de atendimento">
+        <div className="filtros-atendimento grid gap-3">
+          {unidades.length > 1 && (
+            <Campo id="f-unidade" rotulo="Unidade">
+              <Escolha
+                id="f-unidade"
+                valor={String(unidadeId)}
+                aoMudar={(v) => alterar({ unidadeId: Number(v), pontoId: null, setor: TODOS, servico: TODOS })}
+                opcoes={unidades.map((u) => ({ valor: String(u.id), rotulo: u.nome }))}
+              />
+            </Campo>
+          )}
+          <Campo id="f-ponto" rotulo="Ponto de atendimento">
+            <Escolha
+              id="f-ponto"
+              valor={ponto ? String(ponto.id) : ''}
+              placeholder="Selecione seu guichê"
+              aberto={selecaoGuicheAberta}
+              aoMudarAbertura={setSelecaoGuicheAberta}
+              posicaoLista="popper"
+              aoMudar={(v) => alterar({ pontoId: Number(v) })}
+              opcoes={pontos.map((p) => ({ valor: String(p.id), rotulo: `${p.nome} · ${p.setor_nome}` }))}
+            />
+          </Campo>
+          <Campo id="f-setor" rotulo="Setor">
+            <Escolha
+              id="f-setor"
+              valor={prefs.setor}
+              aoMudar={(v) => alterar({ setor: v, servico: TODOS })}
+              opcoes={[{ valor: TODOS, rotulo: 'Todos os setores' }, ...setores.map((s) => ({ valor: String(s.id), rotulo: s.nome }))]}
+            />
+          </Campo>
+          <Campo id="f-servico" rotulo="Serviço">
+            <Escolha
+              id="f-servico"
+              valor={prefs.servico}
+              aoMudar={(v) => alterar({ servico: v })}
+              opcoes={[{ valor: TODOS, rotulo: 'Todos os serviços' }, ...servicosDoSetor.map((s) => ({ valor: String(s.id), rotulo: s.nome }))]}
+            />
+          </Campo>
+          <Campo id="f-nivel" rotulo="Nível">
+            <Escolha
+              id="f-nivel"
+              valor={prefs.nivel}
+              aoMudar={(v) => alterar({ nivel: v })}
+              opcoes={[
+                { valor: TODOS, rotulo: 'Todos' },
+                { valor: 'P', rotulo: 'Prioritário' },
+                { valor: 'N', rotulo: 'Normal' },
+              ]}
+            />
+          </Campo>
+        </div>
+      </section>
+
+      <div className="grid items-start gap-4 min-[1240px]:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <section className="superficie min-[1240px]:col-start-2 min-[1240px]:row-start-1" aria-labelledby="titulo-atual">
+          <div className="flex items-center gap-2 border-b bg-muted/60 px-4 py-3">
+            <Headset className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <h2 id="titulo-atual" className="min-w-0 flex-1 text-sm font-semibold">
+              {ponto ? ponto.nome : 'Seu guichê'}
             </h2>
             {atual && <StatusBadge status={atual.status} />}
           </div>
           {!ponto ? (
-            <Vazio>Selecione o ponto de atendimento para chamar senhas.</Vazio>
+            <Vazio className="py-6">Nenhum guichê selecionado.</Vazio>
           ) : atual ? (
             <SenhaAtual senha={atual} ocupado={ocupado} pontoId={ponto.id} acao={acao} />
           ) : (
             <div className="space-y-3 p-4">
               <p className="text-sm text-muted-foreground">Nenhuma senha em atendimento neste ponto.</p>
-              <Button className="h-14 w-full text-base" onClick={() => void chamarProxima()} disabled={ocupado}>
+              <Button className="h-11 w-full text-sm" onClick={() => void chamarProxima()} disabled={ocupado}>
                 <Megaphone className="size-5" /> Chamar próxima
               </Button>
-              <p className="text-xs text-muted-foreground">
-                {fila ? `${fila.total} aguardando nos filtros escolhidos.` : ''} Prioritários são chamados primeiro.
-              </p>
             </div>
           )}
         </section>
 
-        <section className="rounded-lg border bg-card" aria-labelledby="titulo-fila">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b px-4 py-2.5 text-sm">
-            <h2 id="titulo-fila" className="font-semibold">Fila de espera</h2>
-            <Indicador rotulo="Aguardando" valor={fila?.total ?? 0} />
-            <Indicador rotulo="Prioritários" valor={fila?.prioritarias ?? 0} cor="text-prioritario" />
-            <Indicador rotulo="Normais" valor={fila?.normais ?? 0} cor="text-normal" />
-            <Indicador rotulo="Maior espera" valor={`${maiorEspera} min`} />
+        <section className="superficie min-[1240px]:col-start-1 min-[1240px]:row-start-1" aria-labelledby="titulo-fila">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+            <h2 id="titulo-fila" className="text-sm font-semibold">Fila de espera</h2>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
+                conexao === 'conectado' ? 'bg-sucesso-suave text-sucesso' : 'bg-aviso-suave text-aviso',
+              )}
+              role="status"
+            >
+              {conexao === 'conectado' ? <span className="size-1.5 rounded-full bg-current" aria-hidden /> : <WifiOff className="size-3.5" aria-hidden />}
+              {conexao === 'conectado' ? 'Tempo real' : 'Reconectando…'}
+            </span>
           </div>
+          <dl className="grid grid-cols-2 gap-px border-b bg-border min-[560px]:grid-cols-4">
+            <Indicador rotulo="Aguardando" valor={fila?.total ?? '—'} />
+            <Indicador rotulo="Prioritários" valor={fila?.prioritarias ?? '—'} cor="text-prioritario" />
+            <Indicador rotulo="Normais" valor={fila?.normais ?? '—'} />
+            <Indicador rotulo="Maior espera" valor={fila?.senhas.length ? `${maiorEspera} min` : '—'} />
+          </dl>
+          {impedimentoChamada && Boolean(fila?.senhas.length) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-aviso-suave px-4 py-2 text-xs text-aviso" role="status">
+              <span>{impedimentoChamada}</span>
+              {!ponto && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  aria-haspopup="listbox"
+                  aria-expanded={selecaoGuicheAberta}
+                  onClick={() => {
+                    document.getElementById('f-ponto')?.scrollIntoView({ block: 'nearest' })
+                    setSelecaoGuicheAberta(true)
+                  }}
+                >
+                  Selecionar guichê
+                </Button>
+              )}
+            </div>
+          )}
           {!fila ? (
             <Carregando />
           ) : fila.senhas.length === 0 ? (
@@ -270,7 +315,7 @@ export default function Atendimento() {
               <TableBody>
                 {fila.senhas.map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell className="tabular font-semibold">{s.codigo}</TableCell>
+                    <TableCell className="tabular font-semibold text-primary">{s.codigo}</TableCell>
                     <TableCell><NivelBadge nivel={s.nivel} /></TableCell>
                     <TableCell>{s.servico.nome}</TableCell>
                     <TableCell className="text-muted-foreground">{s.setor.nome}</TableCell>
@@ -280,8 +325,8 @@ export default function Atendimento() {
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={!ponto || Boolean(atual) || ocupado}
-                        title={atual ? 'Finalize a senha atual antes de chamar outra' : undefined}
+                        disabled={Boolean(impedimentoChamada) || ocupado}
+                        title={impedimentoChamada ?? undefined}
                         onClick={() => ponto && void acao(`/api/senhas/${s.id}/chamar`, { ponto_id: ponto.id })}
                       >
                         <Megaphone /> Chamar
@@ -304,9 +349,10 @@ export default function Atendimento() {
 
 function Indicador({ rotulo, valor, cor }: { rotulo: string; valor: number | string; cor?: string }) {
   return (
-    <span className="text-muted-foreground">
-      {rotulo}: <strong className={cn('tabular text-foreground', cor)}>{valor}</strong>
-    </span>
+    <div className="min-w-0 bg-muted px-3 py-2.5">
+      <dt className="text-xs text-muted-foreground">{rotulo}</dt>
+      <dd className={cn('tabular mt-1 text-base leading-none font-semibold', cor)}>{valor}</dd>
+    </div>
   )
 }
 
@@ -324,8 +370,8 @@ function SenhaAtual({
   const em = senha.status === 'EM_ATENDIMENTO'
   return (
     <div className="space-y-4 p-4">
-      <div className="flex items-end justify-between">
-        <p className="tabular text-6xl leading-none font-bold" data-testid="senha-no-ponto">{senha.codigo}</p>
+      <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg bg-accent p-3">
+        <p className="tabular text-5xl text-primary leading-none font-bold" data-testid="senha-no-ponto">{senha.codigo}</p>
         <NivelBadge nivel={senha.nivel} className="h-6 text-sm" />
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -358,8 +404,8 @@ function SenhaAtual({
           <Button className="h-12 text-base" disabled={ocupado} onClick={() => void acao(`/api/senhas/${senha.id}/iniciar`, { ponto_id: pontoId })}>
             <Play className="size-4" /> Iniciar atendimento
           </Button>
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" disabled={ocupado} onClick={() => void acao(`/api/senhas/${senha.id}/rechamar`, { ponto_id: pontoId }, `Senha ${senha.codigo} chamada novamente`)}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="flex-1" disabled={ocupado} onClick={() => void acao(`/api/senhas/${senha.id}/rechamar`, { ponto_id: pontoId }, `Senha ${senha.codigo} chamada novamente`)}>
               <BellRing /> Rechamar
             </Button>
             <Confirmar
@@ -369,7 +415,7 @@ function SenhaAtual({
               destrutiva
               aoConfirmar={() => acao(`/api/senhas/${senha.id}/remover`, { ponto_id: pontoId, motivo: 'Não compareceu' }, `Senha ${senha.codigo} removida`)}
               gatilho={(abrir) => (
-                <Button variant="destructive" disabled={ocupado} onClick={abrir}>
+                <Button variant="destructive" className="flex-1" disabled={ocupado} onClick={abrir}>
                   <UserX /> Não compareceu
                 </Button>
               )}
@@ -455,7 +501,7 @@ function EmitirSenha({ unidadeId }: { unidadeId: number }) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setAberto(true)}>
+      <Button className="min-h-10 px-4" onClick={() => setAberto(true)}>
         <Plus /> Emitir senha
       </Button>
       <Dialog open={aberto} onOpenChange={setAberto}>
